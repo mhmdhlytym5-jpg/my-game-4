@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لوحة اللعبة – نمط بطاقات مع نقاط جانبية</title>
+
+  <!-- Cairo font -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo','ui-sans-serif','system-ui'] },
+          colors: {
+            brand: {
+              50:'#FFF7ED',100:'#FFEDD5',200:'#FED7AA',300:'#FDBA74',400:'#FB923C',
+              500:'#F97316',600:'#EA580C',700:'#C2410C',800:'#9A3412',900:'#7C2D12'
+            }
+          },
+          boxShadow: {
+            soft: '0 10px 24px rgba(0,0,0,.06)',
+            innerSoft: 'inset 0 1px 2px rgba(255,255,255,.6), inset 0 -2px 6px rgba(0,0,0,.15)'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body{font-family:'Cairo',sans-serif}
+    .point-pill{ box-shadow: var(--btn-shadow, 0 6px 18px rgba(0,0,0,.08)); }
+    .point-pill:active{ transform: translateY(1px); }
+    .pill-used{ background:#e7e7e7!important; color:#b8b8b8!important; border-color:#e3e3e3!important; cursor:not-allowed!important; filter:grayscale(.3); }
+    .cat-img{ background-image:linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0)); }
+  </style>
+</head>
+<body class="min-h-screen bg-[#efefef] text-[#222]">
+  <!-- شريط علوي -->
+  <header class="sticky top-0 z-30 bg-gradient-to-r from-blue-500 via-teal-400 to-green-500 text-white shadow">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <nav class="flex items-center gap-5 text-sm md:text-base">
+        <a href="categories.html" class="flex items-center gap-2 hover:opacity-90"><span>↩</span><span>الرجوع للوحة</span></a>
+        <a href="#" class="hover:opacity-90">انتهاء اللعبة</a>
+      </nav>
+      <div id="gameTitle" class="text-center font-extrabold tracking-wide">اسم الجولة</div>
+      <div class="flex items-center gap-3">
+        <span class="bg-white/15 rounded-xl px-3 py-1">دور فريق: <b id="turnBadge">الأول</b></span>
+        <img alt="logo" class="w-12" src="" onerror="this.remove()" />
+      </div>
+    </div>
+  </header>
+
+  <!-- الشبكة: 2 صفوف × 3 أعمدة -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-6 pb-36">
+    <div id="grid" class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8"></div>
+  </main>
+
+  <!-- الشريط السفلي (الفرق والنقاط) -->
+  <footer class="fixed bottom-0 inset-x-0 z-20 bg-[#d9d9d9] border-t border-[#cfcfcf]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 md:grid-cols-3 items-center gap-6">
+      <!-- فريق 2 (يسار بصرياً لأن RTL) -->
+      <div class="flex items-center gap-4 order-2 md:order-1">
+        <button id="teamBNameBtn" class="px-6 py-3 rounded-full bg-[#b01d1d] text-white font-black text-lg shadow-soft hover:opacity-95"></button>
+        <div class="text-[#444] font-bold text-xl flex items-center gap-3 bg-white rounded-full px-4 py-2 shadow-inner">
+          <button id="bMinus" class="w-8 h-8 rounded-full bg-[#c83b3b] text-white grid place-items-center">–</button>
+          <span id="scoreB" class="min-w-[3ch] text-center">0</span>
+          <button id="bPlus"  class="w-8 h-8 rounded-full bg-[#c83b3b] text-white grid place-items-center">+</button>
+        </div>
+      </div>
+
+      <!-- عنوان وسائل المساعدة -->
+      <div class="order-1 md:order-2 text-center">
+        <div class="font-black text-[#444] text-xl">وسائل المساعدة</div>
+        <div class="mt-2 flex justify-center gap-3 opacity-70">
+          <div class="w-10 h-10 rounded-full bg-white grid place-items-center shadow-soft">🔁</div>
+          <div class="w-10 h-10 rounded-full bg-white grid place-items-center shadow-soft">📞</div>
+          <div class="w-10 h-10 rounded-full bg-white grid place-items-center shadow-soft">✌️</div>
+        </div>
+      </div>
+
+      <!-- فريق 1 (يمين بصرياً لأن RTL) -->
+      <div class="flex items-center gap-4 justify-end order-3">
+        <button id="teamANameBtn" class="px-6 py-3 rounded-full bg-[#b01d1d] text-white font-black text-lg shadow-soft hover:opacity-95"></button>
+        <div class="text-[#444] font-bold text-xl flex items-center gap-3 bg-white rounded-full px-4 py-2 shadow-inner">
+          <button id="aMinus" class="w-8 h-8 rounded-full bg-[#c83b3b] text-white grid place-items-center">–</button>
+          <span id="scoreA" class="min-w-[3ch] text-center">0</span>
+          <button id="aPlus"  class="w-8 h-8 rounded-full bg-[#c83b3b] text-white grid place-items-center">+</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <template id="catTpl">
+    <!-- بطاقة فئة واحدة كما في الصورة: أزرار يسار + صورة + أزرار يمين -->
+    <div class="rounded-3xl bg-[#f3f3f3] border border-[#e5e5e5] shadow-soft p-4">
+      <div class="grid grid-cols-[auto,1fr,auto] gap-4 items-center">
+        <!-- يسار: 3 نقاط -->
+        <div class="flex flex-col gap-5">
+          <!-- تتكرر عبر JS -->
+        </div>
+
+        <!-- الوسط: صورة الفئة واللافتة -->
+        <div class="overflow-hidden rounded-2xl border border-[#d9e2ec] bg-white">
+          <div class="w-full h-36 sm:h-40 md:h-44 cat-img">
+            <img class="w-full h-full object-cover" alt="" />
+          </div>
+          <div class="bg-[#f36a3d] text-white text-center font-extrabold py-2 tracking-wide"></div>
+        </div>
+
+        <!-- يمين: 3 نقاط -->
+        <div class="flex flex-col gap-5">
+          <!-- تتكرر عبر JS -->
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="pillTpl">
+    <button type="button" class="point-pill w-28 h-14 rounded-full bg-[#e6e6e6] border border-[#d7d7d7] text-[22px] font-black text-green-500 hover:bg-white hover:border-[#cfcfcf] transition">
+      200
+    </button>
+  </template>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1) قراءة الفئات المختارة
+      let selected = [];
+      try {
+        const raw = JSON.parse(localStorage.getItem('selectedCategories') || '[]');
+        selected = (Array.isArray(raw) ? raw : []).map((it, i) => {
+          if (typeof it === 'string') return { id: it, label: `فئة ${i+1}`, image: '' };
+          return { id: String(it.id ?? i+1), label: it.label || `فئة ${i+1}`, image: it.image || '' };
+        });
+      } catch {}
+
+      if (selected.length !== 6) {
+        window.location.href = 'categories.html';
+        return;
+      }
+
+      // 2) تحضير الشبكة 2 × 3
+      const grid = document.getElementById('grid');
+
+      // 3) نقاط الأسئلة (يسار 3 + يمين 3 = 6)
+      const LEFT_VALUES  = [200, 400, 600];
+      const RIGHT_VALUES = [200, 400, 600];
+
+      // 4) مفاتيح التخزين للجلسة الحالية
+      const boardId = 'board:' + selected.map(c => c.id).join('|');
+      const usedKey = boardId + ':usedPills'; // نخزن مفاتيح الخانات المستخدمة
+      const scoresKey = boardId + ':scores';
+      const turnKey = boardId + ':turn';
+
+      const used = new Set(JSON.parse(localStorage.getItem(usedKey) || '[]'));
+      const scores = (() => { try { return JSON.parse(localStorage.getItem(scoresKey) || '{}'); } catch { return {}; } })();
+      const turn = localStorage.getItem(turnKey) || 'A';
+
+      // 5) تعبئة الشبكة
+      const catTpl = document.getElementById('catTpl');
+      const pillTpl = document.getElementById('pillTpl');
+
+      selected.forEach((cat, idx) => {
+        const node = catTpl.content.firstElementChild.cloneNode(true);
+        const leftCol  = node.querySelectorAll('.flex-col')[0];
+        const rightCol = node.querySelectorAll('.flex-col')[1];
+        const img = node.querySelector('img');
+        const caption = node.querySelector('div.bg-\\[\\#f36a3d\\]');
+
+        if (cat.image) { img.src = cat.image; img.alt = cat.label; } else { img.remove(); }
+        caption.textContent = cat.label;
+
+        // Helper لإنشاء حبة نقطة
+        const makePill = (value, side, order) => {
+          const pill = pillTpl.content.firstElementChild.cloneNode(true);
+          pill.textContent = value;
+          const key = `${idx}:${side}:${order}:${value}`; // مثال: 0:L:0:200
+
+          if (used.has(key)) pill.classList.add('pill-used');
+
+          pill.addEventListener('click', () => {
+            if (pill.classList.contains('pill-used')) return;
+            // علّمها مستخدمة واحفظ
+            pill.classList.add('pill-used');
+            used.add(key);
+            localStorage.setItem(usedKey, JSON.stringify([...used]));
+
+            // خزن سياق السؤال الحالي
+            const current = {
+              boardId,
+              category: cat,
+              value,
+              side,
+              order,
+              openedAt: Date.now()
+            };
+            localStorage.setItem('currentQuestion', JSON.stringify(current));
+            // انتقل لصفحة السؤال
+            window.location.href = 'question.html';
+          });
+          return pill;
+        };
+
+        LEFT_VALUES.forEach((v, i)  => leftCol.appendChild(makePill(v, 'L', i)));
+        RIGHT_VALUES.forEach((v, i) => rightCol.appendChild(makePill(v, 'R', i)));
+
+        grid.appendChild(node);
+      });
+
+      // 6) ربط لوحة النقاط السفلية
+      const scoreAEl = document.getElementById('scoreA');
+      const scoreBEl = document.getElementById('scoreB');
+      const aMinus = document.getElementById('aMinus');
+      const aPlus  = document.getElementById('aPlus');
+      const bMinus = document.getElementById('bMinus');
+      const bPlus  = document.getElementById('bPlus');
+      const teamANameBtn = document.getElementById('teamANameBtn');
+      const teamBNameBtn = document.getElementById('teamBNameBtn');
+      const turnBadge = document.getElementById('turnBadge');
+
+      const stateScores = { A: Number(scores.A || 0), B: Number(scores.B || 0) };
+      const names = {
+        A: localStorage.getItem('teamAName') || 'الفريق الأول',
+        B: localStorage.getItem('teamBName') || 'الفريق الثاني'
+      };
+      let turnState = turn; // 'A' أو 'B'
+
+      const syncScores = () => {
+        scoreAEl.textContent = stateScores.A;
+        scoreBEl.textContent = stateScores.B;
+        localStorage.setItem(scoresKey, JSON.stringify(stateScores));
+        localStorage.setItem('teamAName', names.A);
+        localStorage.setItem('teamBName', names.B);
+        localStorage.setItem(turnKey, turnState);
+        turnBadge.textContent = (turnState === 'A' ? 'الأول' : 'الثاني');
+        teamANameBtn.textContent = names.A;
+        teamBNameBtn.textContent = names.B;
+      };
+
+      // أزرار جمع/طرح (100 نقطة كافتراضي)
+      const step = 100;
+      aMinus.onclick = () => { stateScores.A = Math.max(0, stateScores.A - step); syncScores(); };
+      aPlus.onclick  = () => { stateScores.A += step; syncScores(); };
+      bMinus.onclick = () => { stateScores.B = Math.max(0, stateScores.B - step); syncScores(); };
+      bPlus.onclick  = () => { stateScores.B += step; syncScores(); };
+
+      // تعديل أسماء الفرق
+      teamANameBtn.onclick = () => {
+        const name = prompt('اسم الفريق الأول', names.A);
+        if (name) { names.A = name.trim(); syncScores(); }
+      };
+      teamBNameBtn.onclick = () => {
+        const name = prompt('اسم الفريق الثاني', names.B);
+        if (name) { names.B = name.trim(); syncScores(); }
+      };
+
+      syncScores();
+      // عرض اسم اللعبة
+      const gameTitleEl = document.getElementById("gameTitle");
+      const storedTitle = localStorage.getItem("gameTitle") || "اسم الجولة";
+      gameTitleEl.textContent = storedTitle;
+    });
+  </script>
+</body>
+</html>

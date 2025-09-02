@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لوحة اللعبة – اختر سؤالاً</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { cairo: ['Cairo','sans-serif'] }}} }
+  </script>
+  <style>
+    body { font-family: 'Cairo', sans-serif; }
+    .tile-used { filter: grayscale(1) brightness(.7); pointer-events: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
+  <!-- Header -->
+  <header class="sticky top-0 z-10 bg-slate-900/70 backdrop-blur border-b border-slate-700">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <h1 class="text-xl md:text-2xl font-bold">لوحة اللعبة</h1>
+      <div class="flex items-center gap-3 text-sm md:text-base">
+        <div class="flex items-center gap-2 bg-slate-800 rounded-full px-3 py-1">
+          <span class="opacity-80">فريق 1</span>
+          <span id="scoreA" class="font-bold">0</span>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-800 rounded-full px-3 py-1">
+          <span class="opacity-80">فريق 2</span>
+          <span id="scoreB" class="font-bold">0</span>
+        </div>
+        <button id="resetBoard" class="px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-500">إعادة ضبط اللوحة</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <!-- Selected categories preview -->
+    <section>
+      <p id="hint" class="text-slate-300 mb-4 text-sm"></p>
+      <div id="board" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3"></div>
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1) اقرأ الفئات المختارة
+      let selected = [];
+      try {
+        selected = JSON.parse(localStorage.getItem('selectedCategories') || '[]');
+      } catch (_) {}
+
+      // دعم الشكلين: ["id","id2",..] أو [{id,label,image}, ...]
+      selected = (Array.isArray(selected) ? selected : []).map((item, i) => {
+        if (typeof item === 'string') return { id: item, label: item, image: null };
+        return { id: item.id ?? String(i+1), label: item.label ?? ('فئة ' + (i+1)), image: item.image ?? null };
+      });
+
+      if (selected.length !== 6) {
+        // رجّع المستخدم ليختار 6 فئات
+        window.location.href = 'categories.html';
+        return;
+      }
+
+      // 2) نقاط القيم لكل عمود (6 أسطر)
+      const VALUES = [200, 400, 600, 800, 1000, 1200]; // غيّرها كما تريد
+
+      // 3) استرجاع البلاطات المستخدمة ونتائج الفرق
+      const usedKey = 'usedTiles';
+      const usedTiles = new Set((JSON.parse(localStorage.getItem(usedKey) || '[]')));
+
+      const scoresKey = 'scores';
+      const scores = (() => {
+        try { return JSON.parse(localStorage.getItem(scoresKey) || '{}'); } catch { return {}; }
+      })();
+      const scoreAEl = document.getElementById('scoreA');
+      const scoreBEl = document.getElementById('scoreB');
+      scoreAEl.textContent = Number(scores.A || 0);
+      scoreBEl.textContent = Number(scores.B || 0);
+
+      // 4) بناء اللوحة (6 أعمدة × 6 صفوف)
+      const boardEl = document.getElementById('board');
+      const hintEl = document.getElementById('hint');
+      hintEl.textContent = 'اختر خانة لعرض السؤال. سيتم نقلك إلى صفحة السؤال ثم تعود تلقائياً.';
+
+      selected.forEach((cat, colIdx) => {
+        // عمود كامل
+        const col = document.createElement('div');
+        col.className = 'bg-slate-800/70 border border-slate-700 rounded-xl overflow-hidden flex flex-col';
+
+        // رأس العمود (اسم الفئة + صورة اختيارية)
+        const head = document.createElement('div');
+        head.className = 'p-3 text-center bg-slate-900/70 border-b border-slate-700 flex items-center justify-center gap-2 min-h-[64px]';
+        if (cat.image) {
+          const img = document.createElement('img');
+          img.src = cat.image; img.alt = cat.label; img.className = 'w-8 h-8 object-cover rounded-md';
+          head.appendChild(img);
+        }
+        const h = document.createElement('div');
+        h.textContent = cat.label;
+        h.className = 'font-bold';
+        head.appendChild(h);
+
+        col.appendChild(head);
+
+        // البلاطات
+        VALUES.forEach((value, rowIdx) => {
+          const key = `${colIdx}-${rowIdx}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tile flex-1 py-5 md:py-7 text-center text-2xl md:text-3xl font-extrabold tracking-widest bg-gradient-to-b from-teal-600 to-teal-700 hover:from-teal-500 hover:to-teal-600 transition border-b border-slate-700';
+          btn.textContent = value;
+          btn.dataset.key = key;
+
+          if (usedTiles.has(key)) {
+            btn.classList.add('tile-used');
+            btn.title = 'تم استخدام هذه الخانة';
+          }
+
+          btn.addEventListener('click', () => {
+            // علّمها كمستخدمة فورًا (تحسين إحساس التفاعل)
+            usedTiles.add(key);
+            localStorage.setItem(usedKey, JSON.stringify(Array.from(usedTiles)));
+            btn.classList.add('tile-used');
+
+            // خزّن سؤال الجلسة الحالي (سيقرأه question.html لاحقاً)
+            const current = {
+              category: { id: cat.id, label: cat.label, image: cat.image },
+              value,
+              rowIndex: rowIdx,
+              colIndex: colIdx,
+              // مبدئياً لا ننقل نص السؤال هنا؛ سيتم جلبه حسب (category,value) من بنك الأسئلة لاحقاً
+              openedAt: Date.now(),
+            };
+            localStorage.setItem('currentQuestion', JSON.stringify(current));
+
+            // اذهب إلى صفحة السؤال (سننشئها بالخطوة التالية)
+            window.location.href = 'question.html';
+          });
+
+          col.appendChild(btn);
+        });
+
+        boardEl.appendChild(col);
+      });
+
+      // 5) إعادة ضبط اللوحة (للاختبارات)
+      document.getElementById('resetBoard').addEventListener('click', () => {
+        if (!confirm('متأكد من إعادة ضبط اللوحة؟ سيتم مسح البلاطات المستخدمة فقط.')) return;
+        localStorage.removeItem(usedKey);
+        document.querySelectorAll('.tile').forEach(t => t.classList.remove('tile-used'));
+      });
+    });
+  </script>
+</body>
+</html>
